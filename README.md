@@ -2,7 +2,9 @@
 
 Latihan dan pelajaran matematik Bahasa Melayu untuk umur 6 hingga 8 tahun. 17 level, soalan dijana sendiri, level naik automatik, papan skor dan laporan ibu bapa.
 
-- Buka `index.html` dalam pelayar. Tiada pemasangan diperlukan.
+- Main: https://larifsham99.github.io/Pandai-Matematik/ (perlu GitHub Pages diaktifkan)
+- Pasang di telefon: buka pautan itu, pergi ke **Ibu bapa**, ikut arahan **Pasang di peranti ini**. Selepas itu boleh main tanpa internet.
+- Muat turun ke komputer: **Code**, **Download ZIP**, ekstrak, kemudian buka `index.html`.
 - `js/enjin.js`: sukatan, penjana soalan dan peraturan naik level.
 - Ujian: `node test/enjin.test.js`
 

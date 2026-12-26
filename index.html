@@ -3,6 +3,10 @@
 <title>Pandai Matematik</title>
 <meta name="claude:search" content="Permainan latihan matematik dalam Bahasa Melayu untuk kanak-kanak 6 hingga 8 tahun. Anak menjawab soalan bergambar, belajar daripada pelajaran pendek dan naik level secara automatik, manakala wau bulan terbang makin tinggi. Ada papan skor dan laporan ibu bapa. Kids math practice game, adaptive levels, scoreboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon/192.png">
+<link rel="apple-touch-icon" href="ikon/180.png">
+<meta name="theme-color" content="#4cc3e0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--sky:light-dark(#4cc3e0,#14265c);--sky2:light-dark(#bdebf2,#2c4b8f);--card:light-dark(#fff,#1c3270);--soft:light-dark(#e4f6fa,#294488);--ink:light-dark(#1c1a33,#f6f4ff);--dim:light-dark(#4b4a66,#c4cdf0);--red:#d42a3c;--redd:#9c1727;--yel:#ffc931;--yeld:#cf9700;--grass:light-dark(#4fa53a,#1f5a3c);--grass2:light-dark(#3b8a2c,#17472f);--ok:light-dark(#1f7f3a,#8fe3a4);--okb:light-dark(#d9f5df,#1d5a38);--bad:light-dark(#a81c2c,#ffb3ba)}
@@ -137,6 +141,18 @@ async function akaun() {
   } catch {}
 }
 
+// ---- Pasang di peranti (hanya di laman web sendiri, bukan dalam Claude) ----
+let tawaran = null;
+const web = !window.claude && /^http/.test(location.protocol), dipasang = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (web && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; if (view === 'ibu') go('ibu'); });
+addEventListener('appinstalled', () => { tawaran = null; if (view === 'ibu') go('ibu'); });
+function pasangHTML() {
+  if (!web || dipasang()) return '';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  return `<section class="card stack"><h2>Pasang di peranti ini</h2><p>Ikon wau akan muncul di skrin utama, dan anak boleh main tanpa internet.</p>${tawaran ? '<div><button class="big" data-a="pasang">Pasang</button></div>' : ios ? '<p>Dalam Safari, tekan butang <strong>Kongsi</strong>, kemudian pilih <strong>Tambah ke Skrin Utama</strong>. Pasang sebelum anak mula main, kerana app yang dipasang mungkin bermula dengan rekod kosong.</p>' : '<p>Dalam Chrome, buka menu tiga titik, kemudian pilih <strong>Pasang aplikasi</strong> atau <strong>Tambah ke skrin utama</strong>.</p>'}</section>`;
+}
+
 // ---- Bunyi dan suara ----
 let ac;
 function nada(...f) { if (!S.bunyi) return; try { ac = ac || new AudioContext(); ac.resume(); f.forEach((h, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .11; o.type = 'triangle'; o.frequency.value = h; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .24); }); } catch {} }
@@ -229,7 +245,7 @@ function go(v) {
   }
   const sk = Object.keys(p.skill).map(Number).sort((a, b) => a - b), lemah = sk.filter(i => p.skill[i].r + p.skill[i].w >= 5 && E.tepat(p, i) < .7);
   lukis(atas(p) + `<div class="stack"><section class="card stack"><h1>Laporan ${esc(p.name)}</h1>${sk.length ? `<p>${lemah.length ? `Perlu bantuan: <strong>${lemah.map(i => E.LEVEL[i].nama).join(', ')}</strong>. Buka Pelajaran dan ulang bersama-sama.` : 'Tiada topik yang ketara lemah setakat ini.'}</p><p class="dim">Jawapan betul pada cubaan pertama</p><div>${sk.map(i => { const s = p.skill[i], t = Math.round(E.tepat(p, i) * 100); return `<div class="skill"><span>${E.LEVEL[i].nama}</span><strong>${s.r}/${s.r + s.w}</strong><div class="m"><i style="width:${t}%"></i></div></div>`; }).join('')}</div>` : '<p>Laporan muncul selepas soalan pertama dijawab.</p>'}</section>
-<section class="card stack"><h2>Bagaimana level naik</h2><p>Setiap level ada 3 tahap, satu bintang setiap tahap. Anak naik tahap selepas 3 jawapan betul berturut-turut, atau 4 betul daripada 5. Selepas tahap ketiga (4 betul daripada 5), level naik sendiri.</p><p>Jika 3 daripada 5 jawapan salah, soalan jadi lebih mudah atau pelajaran ditunjukkan semula. Hanya jawapan betul kali pertama dikira. Setiap soalan keenam mengulang kaji topik lama yang paling lemah.</p></section>
+${pasangHTML()}<section class="card stack"><h2>Bagaimana level naik</h2><p>Setiap level ada 3 tahap, satu bintang setiap tahap. Anak naik tahap selepas 3 jawapan betul berturut-turut, atau 4 betul daripada 5. Selepas tahap ketiga (4 betul daripada 5), level naik sendiri.</p><p>Jika 3 daripada 5 jawapan salah, soalan jadi lebih mudah atau pelajaran ditunjukkan semula. Hanya jawapan betul kali pertama dikira. Setiap soalan keenam mengulang kaji topik lama yang paling lemah.</p></section>
 <section class="card stack"><h2>Tetapan</h2><div><label class="l" for="setlv">Tukar level ${esc(p.name)}</label><select id="setlv">${E.LEVEL.map((l, i) => `<option value="${i}" ${i === p.lv ? 'selected' : ''}>${i + 1}. ${l.nama}</option>`).join('')}</select></div><div class="row"><button class="alt" data-a="bunyi">Bunyi: ${S.bunyi ? 'hidup' : 'mati'}</button><button class="alt" data-a="baru">Tambah pemain</button><button class="alt del" data-a="padam">Padam ${esc(p.name)}</button></div></section></div>`, true);
 }
 function baru() {
@@ -239,7 +255,7 @@ function baru() {
 <fieldset><legend>Umur</legend><div class="pick">${[6, 7, 8].map((u, i) => `<label><input type="radio" name="u" id="u${u}" value="${u}" ${i ? '' : 'checked'}><span>${u} tahun</span></label>`).join('')}</div></fieldset>
 <fieldset><legend>Pilih wau</legend><div class="pick">${WARNA.map((w, i) => `<label><input type="radio" name="w" id="w${i}" value="${i}" aria-label="${w[2]}" ${i ? '' : 'checked'}><span>${wau(i)}</span></label>`).join('')}</div></fieldset>
 <div class="row"><button class="big">Mula</button>${ada ? '<button type="button" class="alt" data-a="go" data-v="main">Batal</button>' : ''}</div></form>`);
-  $('#f').onsubmit = e => { e.preventDefault(); const n = $('#nm').value.trim(); if (!n) return $('#nm').focus(); const p = E.pemain(Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n, $('[name=u]:checked').value, +$('[name=w]:checked').value); S.ps.push(p); S.cur = p.id; save(p); go('main'); };
+  $('#f').onsubmit = e => { e.preventDefault(); const n = $('#nm').value.trim(); if (!n) return $('#nm').focus(); const p = E.pemain(Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n, $('[name=u]:checked').value, +$('[name=w]:checked').value); S.ps.push(p); S.cur = p.id; save(p); try { navigator.storage.persist().catch(() => {}); } catch {} go('main'); };
 }
 function tukar() {
   lukis(`<div class="card stack" style="max-width:600px;margin:3vh auto"><h1>Siapa main?</h1><div class="stack">${hidup().map(p => `<button class="who alt" data-a="pilih" data-i="${esc(p.id)}">${wau(p.warna)}<span>${esc(p.name)}, level ${p.lv + 1}</span></button>`).join('')}</div><div><button class="alt" data-a="baru">Tambah pemain</button></div></div>`);
@@ -293,6 +309,7 @@ function tamatPusingan() {
 }
 
 const A = {
+  pasang: async () => { const t = tawaran; tawaran = null; if (t) { await t.prompt(); await t.userChoice; } go('ibu'); },
   go: b => go(b.dataset.v), mula: () => { const p = P(); p.n || p.tamat ? mula() : (R = { i: 0, betul: 0, mata: 0 }, ajar(p.lv, true)); }, tukar, baru,
   pilih: b => { S.cur = b.dataset.i; save(); go('main'); }, ajar: b => ajar(+b.dataset.i), ajarS: b => ajar(+b.dataset.i, true),
   latih: b => { const i = +b.dataset.i; i === P().lv && !P().tamat ? mula() : mula(i); }, soal, lagi, opt: b => semak(b.dataset.o, b), num: b => isi(b.dataset.n), semak: () => semak(R.isi),
