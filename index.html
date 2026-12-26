@@ -101,9 +101,16 @@ fieldset{border:0;padding:0;margin:0}legend,label.l{font-weight:700;margin-botto
 .del{color:var(--bad)}
 .over{text-align:center;display:grid;gap:16px;justify-items:center;padding-top:20px}
 .over .wau2{width:190px}
+.kmbl{display:inline-flex;align-items:center;gap:8px;padding:8px 18px 8px 12px;background:var(--card)}.kmbl svg{width:24px;height:24px;flex:none}
+.bar.lekat{position:sticky;top:0;z-index:4;background:var(--sky);margin:-12px -16px 0;padding:12px 16px 10px}
+#app:focus{outline:none}
+dialog{border:0;border-radius:22px;padding:24px;width:min(420px,calc(100vw - 32px));background:var(--card);color:var(--ink);text-align:center}
+dialog::backdrop{background:#0b1230b3}
+dialog .stack button{width:100%}
 </style></head><body>
-<main id="app"><p>Membuka Pandai Matematik...</p></main>
+<main id="app" tabindex="-1"><p>Membuka Pandai Matematik...</p></main>
 <nav id="nav" aria-label="Menu utama" hidden></nav>
+<dialog id="dlg" aria-labelledby="dlgT"><div class="stack"><h2 id="dlgT"></h2><p id="dlgP"></p><button class="big" data-a="tidak"></button><button class="alt" data-a="ya"></button></div></dialog>
 <script src="js/enjin.js"></script>
 <script>
 {
@@ -114,7 +121,7 @@ const mingguIni = p => [0, 1, 2, 3, 4, 5, 6].reduce((s, d) => s + (p.days[hariKe
 
 // ---- Simpanan: peranti ini, dan akaun Claude jika dibuka sebagai artifact ----
 const KEY = 'pandai-matematik-v1';
-let S = { ps: [], cur: null, bunyi: true }, col = null, lama = [], view = 'main', R = null;
+let S = { ps: [], cur: null, bunyi: true }, col = null, lama = [], R = null;
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const hidup = () => S.ps.filter(p => !p.del), P = () => hidup().find(p => p.id === S.cur) || hidup()[0];
 const giliran = {};
@@ -137,7 +144,7 @@ async function akaun() {
     const kosong = !hidup().length;
     S.ps = E.gabung(S.ps, jauh); col = c; save();
     S.ps.forEach(p => { const j = jauh.find(x => x.id === p.id); if (!j || j.t < p.t) hantar(p.id); });
-    if (kosong && hidup().length || !R && ['main', 'skor', 'peta'].includes(view)) go('main');
+    if (hidup().length && ['main', 'skor', 'peta'].includes(L.n)) papar(!kosong);
   } catch {}
 }
 
@@ -145,8 +152,8 @@ async function akaun() {
 let tawaran = null;
 const web = !window.claude && /^http/.test(location.protocol), dipasang = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 if (web && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; if (view === 'ibu') go('ibu'); });
-addEventListener('appinstalled', () => { tawaran = null; if (view === 'ibu') go('ibu'); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; if (L.n === 'ibu') papar(true); });
+addEventListener('appinstalled', () => { tawaran = null; if (L.n === 'ibu') papar(true); });
 function pasangHTML() {
   if (!web || dipasang()) return '';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
@@ -224,17 +231,70 @@ function langit(p) {
 <div class="say card"><h1>${p.tamat ? 'Juara semua level' : esc(E.LEVEL[p.lv].nama)}</h1><p><strong>Level ${p.lv + 1} daripada ${E.LEVEL.length}</strong> ${bintang(bintangLv(p, p.lv))}</p><button class="big" data-a="mula">Main</button></div></div>`;
 }
 
+// ---- Navigasi ----
+// Setiap skrin ialah satu entri sejarah pelayar, jadi butang back telefon dan butang Kembali buat perkara yang sama.
+// L: skrin sekarang. d: kedalaman (Main 0, tab lain 1). induk: skrin sebelumnya. y: kedudukan skrol.
+let L = { n: 'main', d: 0 }, sejarah = true, undur = 0, tuju = null, jawapan = null;
+const dlg = $('#dlg');
+function rekod(ganti) { try { history[ganti ? 'replaceState' : 'pushState'](L, ''); } catch { sejarah = false; } }
+function buka(n, x, ganti) {
+  if (!ganti) { L = { ...L, y: scrollY }; rekod(true); }
+  L = ganti ? { n, ...x, d: L.d, induk: L.induk } : { n, ...x, d: L.d + 1, induk: L };
+  if (n !== 'soal') R = null;
+  rekod(ganti); papar();
+}
+function ke(n) { // tab: back dari mana-mana tab pulang ke Main
+  const d = n === 'main' ? 0 : 1;
+  if (L.d > d) { tuju = n; mundur(L.d - d); } else buka(n, {}, L.d === d);
+}
+function mundur(k = 1) {
+  if (undur || L.d < k) return;
+  if (!sejarah) { let s = L; while (k--) s = s.induk; return tiba(s); }
+  undur = setTimeout(() => { undur = 0; }, 800); // abaikan tekan dua kali sehingga popstate tiba
+  history.go(-k);
+}
+function tiba(s) {
+  clearTimeout(undur); undur = 0;
+  if (tuju) { const t = tuju; tuju = null; R = null; L = s; return ke(t); }
+  if (tengahMain()) {
+    if (s.d >= L.d) { L = s; if (dlg.open) tutup(); return; }
+    return tanyaHenti(() => { R = null; L = s; papar(true); }, () => { L = { ...L, d: s.d + 1, induk: s }; rekod(); });
+  }
+  if (dlg.open) tutup();
+  R = null; L = s; papar(true);
+}
+addEventListener('popstate', e => tiba(e.state && e.state.n ? e.state : { n: 'main', d: 0 }));
+const tengahMain = () => L.n === 'soal' && R && R.i > 0 && R.i < 10;
+function henti() { tengahMain() ? tanyaHenti(() => { R = null; mundur(); }) : mundur(); }
+const tanyaHenti = (ya, tidak) => tanya('Berhenti sekarang?', `Kamu sudah jawab ${R.i} daripada 10 soalan. Mata kamu sudah disimpan.`, 'Sambung main', 'Berhenti', ya, tidak);
+function tanya(tajuk, teks, tTidak, tYa, ya, tidak) {
+  $('#dlgT').textContent = tajuk; $('#dlgP').textContent = teks; dlg.querySelector('[data-a=tidak]').textContent = tTidak; dlg.querySelector('[data-a=ya]').textContent = tYa;
+  jawapan = { ya, tidak }; if (!dlg.open) dlg.showModal();
+}
+function tutup(k) { const j = jawapan; jawapan = null; dlg.close(); if (j && j[k]) j[k](); }
+dlg.addEventListener('close', () => { if (jawapan && !dlg.open) tutup('tidak'); }); // Esc atau back
+
 // ---- Paparan ----
 const MENU = [['main', 'Main'], ['peta', 'Pelajaran'], ['skor', 'Papan skor'], ['ibu', 'Ibu bapa']];
 function lukis(html, menu) {
-  app.innerHTML = html; nav.hidden = !menu; window.scrollTo(0, 0);
-  if (menu) nav.innerHTML = MENU.map(([k, n]) => `<button data-a="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${n}</button>`).join('');
+  try { speechSynthesis.cancel(); } catch {}
+  app.innerHTML = html; nav.hidden = !menu; window.scrollTo(0, 0); app.focus({ preventScroll: true });
+  if (menu) nav.innerHTML = MENU.map(([k, n]) => `<button data-a="go" data-v="${k}" ${L.n === k ? 'aria-current="page"' : ''}>${n}</button>`).join('');
 }
 const atas = p => `<div class="bar"><button class="who" data-a="tukar" aria-label="Tukar pemain, sekarang ${esc(p.name)}">${wau(p.warna)}<span>${esc(p.name)}</span></button><span class="pts">${p.pts} mata</span></div>`;
-function go(v) {
-  view = v; R = null; const p = P();
+const btnKembali = '<button class="alt kmbl" data-a="kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Kembali</button>';
+function papar(kekal) { // kekal: pulihkan kedudukan skrol
+  const y = kekal ? L.y ?? scrollY : 0;
+  skrin(L.n); if (y) window.scrollTo(0, y);
+}
+function skrin(v) {
+  const p = P();
   if (!p) return baru();
   S.cur = p.id;
+  if (v === 'baru') return baru();
+  if (v === 'tukar') return tukar();
+  if (v === 'ajar') return ajar(L.i);
+  if (v === 'soal') return !R ? mundur() : R.ajar ? ajar(p.lv, true) : soal();
   if (v === 'main') return lukis(atas(p) + langit(p), true);
   if (v === 'peta') return lukis(atas(p) + `<div class="card"><h1 style="margin-bottom:18px">Pelajaran</h1>${E.ZON.map((z, zi) => `<div class="zone"><h2>${z.nama}</h2><span class="dim">${z.umur}</span></div><div class="lvls">${E.LEVEL.map((l, i) => l.zon !== zi ? '' : `<button class="lv ${i === p.lv ? 'now' : ''}" data-a="ajar" data-i="${i}" ${i > p.lv ? 'disabled' : ''}><b>${i + 1}</b><span>${l.nama}<small>${i > p.lv ? 'Belum dibuka' : bintang(bintangLv(p, i))}</small></span></button>`).join('')}</div>`).join('')}</div>`, true);
   if (v === 'skor') {
@@ -249,28 +309,29 @@ ${pasangHTML()}<section class="card stack"><h2>Bagaimana level naik</h2><p>Setia
 <section class="card stack"><h2>Tetapan</h2><div><label class="l" for="setlv">Tukar level ${esc(p.name)}</label><select id="setlv">${E.LEVEL.map((l, i) => `<option value="${i}" ${i === p.lv ? 'selected' : ''}>${i + 1}. ${l.nama}</option>`).join('')}</select></div><div class="row"><button class="alt" data-a="bunyi">Bunyi: ${S.bunyi ? 'hidup' : 'mati'}</button><button class="alt" data-a="baru">Tambah pemain</button><button class="alt del" data-a="padam">Padam ${esc(p.name)}</button></div></section></div>`, true);
 }
 function baru() {
-  view = 'baru'; const ada = hidup().length;
-  lukis(`<form id="f" class="card stack" style="max-width:600px;margin:3vh auto"><div class="row" style="flex-wrap:nowrap"><div style="width:96px;flex:none">${wau(0)}</div><h1>${ada ? 'Pemain baharu' : 'Pandai Matematik'}</h1></div>
+  const ada = hidup().length;
+  lukis(`${ada ? `<div class="bar">${btnKembali}</div>` : ''}<form id="f" class="card stack" style="max-width:600px;margin:3vh auto"><div class="row" style="flex-wrap:nowrap"><div style="width:96px;flex:none">${wau(0)}</div><h1>${ada ? 'Pemain baharu' : 'Pandai Matematik'}</h1></div>
 <div><label class="l" for="nm">Nama panggilan</label><input type="text" id="nm" maxlength="16" autocomplete="off" required></div>
 <fieldset><legend>Umur</legend><div class="pick">${[6, 7, 8].map((u, i) => `<label><input type="radio" name="u" id="u${u}" value="${u}" ${i ? '' : 'checked'}><span>${u} tahun</span></label>`).join('')}</div></fieldset>
 <fieldset><legend>Pilih wau</legend><div class="pick">${WARNA.map((w, i) => `<label><input type="radio" name="w" id="w${i}" value="${i}" aria-label="${w[2]}" ${i ? '' : 'checked'}><span>${wau(i)}</span></label>`).join('')}</div></fieldset>
-<div class="row"><button class="big">Mula</button>${ada ? '<button type="button" class="alt" data-a="go" data-v="main">Batal</button>' : ''}</div></form>`);
-  $('#f').onsubmit = e => { e.preventDefault(); const n = $('#nm').value.trim(); if (!n) return $('#nm').focus(); const p = E.pemain(Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n, $('[name=u]:checked').value, +$('[name=w]:checked').value); S.ps.push(p); S.cur = p.id; save(p); try { navigator.storage.persist().catch(() => {}); } catch {} go('main'); };
+<div class="row"><button class="big">Mula</button></div></form>`);
+  $('#f').onsubmit = e => { e.preventDefault(); const n = $('#nm').value.trim(); if (!n) return $('#nm').focus(); const p = E.pemain(Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n, $('[name=u]:checked').value, +$('[name=w]:checked').value); S.ps.push(p); S.cur = p.id; save(p); try { navigator.storage.persist().catch(() => {}); } catch {} ke('main'); };
 }
 function tukar() {
-  lukis(`<div class="card stack" style="max-width:600px;margin:3vh auto"><h1>Siapa main?</h1><div class="stack">${hidup().map(p => `<button class="who alt" data-a="pilih" data-i="${esc(p.id)}">${wau(p.warna)}<span>${esc(p.name)}, level ${p.lv + 1}</span></button>`).join('')}</div><div><button class="alt" data-a="baru">Tambah pemain</button></div></div>`);
+  lukis(`<div class="bar">${btnKembali}</div><div class="card stack" style="max-width:600px;margin:3vh auto"><h1>Siapa main?</h1><div class="stack">${hidup().map(p => `<button class="who alt" data-a="pilih" data-i="${esc(p.id)}">${wau(p.warna)}<span>${esc(p.name)}, level ${p.lv + 1}</span></button>`).join('')}</div><div><button class="alt" data-a="baru">Tambah pemain</button></div></div>`);
 }
-function ajar(i, sambung) { // sambung: kembali ke pusingan yang sedang berjalan
+const btnHenti = '<button class="alt" data-a="kembali">Henti</button>';
+function ajar(i, sambung) { // sambung: sebahagian daripada pusingan yang sedang berjalan
   const l = E.LEVEL[i];
-  lukis(`<div class="bar"><button class="alt" data-a="go" data-v="${sambung ? 'main' : 'peta'}">Kembali</button><span class="pts">Level ${i + 1}</span></div><div class="card stack"><div class="row" style="justify-content:space-between"><h1>${l.nama}</h1>${btnBaca.replace('data-a="baca"', `data-a="baca" data-t="${esc(l.ajar.map(x => x[0]).join(' '))}"`).replace('hidden', suara ? '' : 'hidden')}</div>${l.ajar.map(([t, v]) => `<div class="fb" style="max-width:none"><p style="font-size:20px;text-align:center">${esc(t)}</p>${vis(v, true)}</div>`).join('')}<div><button class="big" data-a="${sambung ? 'soal' : 'latih'}" data-i="${i}">${sambung ? 'Sambung' : 'Latih'}</button></div></div>`);
+  lukis(`<div class="bar lekat">${tengahMain() ? btnHenti : btnKembali}<span class="pts">Level ${i + 1}</span></div><div class="card stack"><div class="row" style="justify-content:space-between"><h1>${l.nama}</h1>${btnBaca.replace('data-a="baca"', `data-a="baca" data-t="${esc(l.ajar.map(x => x[0]).join(' '))}"`).replace('hidden', suara ? '' : 'hidden')}</div>${l.ajar.map(([t, v]) => `<div class="fb" style="max-width:none"><p style="font-size:20px;text-align:center">${esc(t)}</p>${vis(v, true)}</div>`).join('')}<div><button class="big" data-a="${sambung ? 'soal' : 'latih'}" data-i="${i}">${sambung ? 'Sambung' : 'Latih'}</button></div></div>`);
 }
-function mula(latih) { R = { i: 0, betul: 0, mata: 0, latih }; soal(); }
+function mula(latih, ajar) { const ganti = L.n !== 'main'; R = { i: 0, betul: 0, mata: 0, latih, ajar }; buka('soal', {}, ganti); }
 function soal() {
-  if (!R) return go('main');
+  if (!R) return ke('main');
   if (R.i >= 10) return tamatPusingan();
   const p = P(), q = E.seterusnya(p, R.latih, lama); lama = [...lama, E.kunci(q)].slice(-6);
   R.q = q; R.cuba = 1; R.isi = ''; R.siap = false;
-  lukis(`<div class="bar"><button class="alt" data-a="go" data-v="main">Henti</button><div class="prog" role="progressbar" aria-label="Soalan" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${R.i}"><i style="width:${R.i * 10}%"></i></div><span class="pts" id="mata">${p.pts} mata</span></div>
+  lukis(`<div class="bar">${btnHenti}<div class="prog" role="progressbar" aria-label="Soalan" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${R.i}"><i style="width:${R.i * 10}%"></i></div><span class="pts" id="mata">${p.pts} mata</span></div>
 <div class="card q"><div class="row" style="justify-content:center"><span class="dim">${q.ulang ? 'Ulang kaji: ' : ''}${E.LEVEL[q.lv].nama}</span>${q.ulang ? '' : bintang(p.st)}${btnBaca.replace('hidden', suara ? '' : 'hidden')}</div>
 <p class="t ${/^[\d +−×÷=?]+$/.test(q.text) ? 'sum' : ''}">${esc(q.text)}</p>${vis(q.vis)}
 <div id="fb" aria-live="polite" style="width:100%;display:grid;justify-items:center"></div><div id="ans" style="width:100%;display:grid;gap:14px;justify-items:center">${q.opts ? `<div class="opts">${q.opts.map(o => `<button data-a="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : `<div class="box" id="box" aria-live="polite">${q.unit}?</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="num" data-n="${n}">${n}</button>`).join('')}<button class="del" data-a="num" data-n="x">Padam</button><button data-a="num" data-n="0">0</button><button class="go" data-a="semak">Semak</button></div>`}</div></div>`);
@@ -309,17 +370,22 @@ function tamatPusingan() {
 }
 
 const A = {
-  pasang: async () => { const t = tawaran; tawaran = null; if (t) { await t.prompt(); await t.userChoice; } go('ibu'); },
-  go: b => go(b.dataset.v), mula: () => { const p = P(); p.n || p.tamat ? mula() : (R = { i: 0, betul: 0, mata: 0 }, ajar(p.lv, true)); }, tukar, baru,
-  pilih: b => { S.cur = b.dataset.i; save(); go('main'); }, ajar: b => ajar(+b.dataset.i), ajarS: b => ajar(+b.dataset.i, true),
+  pasang: async () => { const t = tawaran; tawaran = null; if (t) { await t.prompt(); await t.userChoice; } if (L.n === 'ibu') papar(true); },
+  go: b => ke(b.dataset.v), kembali: henti, ya: () => tutup('ya'), tidak: () => tutup('tidak'),
+  mula: () => { const p = P(); mula(undefined, !p.n && !p.tamat); }, tukar: () => buka('tukar'), baru: () => buka('baru'),
+  pilih: b => { S.cur = b.dataset.i; save(); ke('main'); }, ajar: b => buka('ajar', { i: +b.dataset.i }), ajarS: b => ajar(+b.dataset.i, true),
   latih: b => { const i = +b.dataset.i; i === P().lv && !P().tamat ? mula() : mula(i); }, soal, lagi, opt: b => semak(b.dataset.o, b), num: b => isi(b.dataset.n), semak: () => semak(R.isi),
   baca: b => baca(b.dataset.t || R.q.text), bunyi: b => { S.bunyi = !S.bunyi; save(); b.textContent = 'Bunyi: ' + (S.bunyi ? 'hidup' : 'mati'); nada(660); },
-  padam: b => { if (!b.dataset.ya) { b.dataset.ya = 1; b.textContent = 'Tekan sekali lagi untuk padam semua rekod'; return; } const p = P(), i = S.ps.indexOf(p); S.ps[i] = { id: p.id, del: true, t: Date.now() }; S.cur = null; save(S.ps[i]); go('main'); }
+  padam: () => { const p = P(); tanya(`Padam ${p.name}?`, `Semua mata, bintang dan rekod ${p.name} akan hilang. Tindakan ini tidak boleh dibatalkan.`, 'Jangan padam', 'Ya, padam', () => { const i = S.ps.indexOf(p); S.ps[i] = { id: p.id, del: true, t: Date.now() }; S.cur = null; save(S.ps[i]); ke('main'); }); }
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b); });
-document.addEventListener('change', e => { if (e.target.id === 'setlv') { const p = P(); p.lv = +e.target.value; p.st = 0; p.win = []; p.tamat = false; p.t = Date.now(); save(p); go('ibu'); } });
-document.addEventListener('keydown', e => { if (!$('#box')) return; if (/^\d$/.test(e.key)) isi(e.key); else if (e.key === 'Backspace') isi('x'); else if (e.key === 'Enter' && !e.target.closest('.bar, [data-a=baca]')) { e.preventDefault(); semak(R.isi); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && !undur) A[b.dataset.a](b); });
+document.addEventListener('change', e => { if (e.target.id === 'setlv') { const p = P(); p.lv = +e.target.value; p.st = 0; p.win = []; p.tamat = false; p.t = Date.now(); save(p); papar(true); $('#setlv').focus({ preventScroll: true }); } });
+document.addEventListener('keydown', e => { if (dlg.open || !$('#box')) return; if (/^\d$/.test(e.key)) isi(e.key); else if (e.key === 'Backspace') isi('x'); else if (e.key === 'Enter' && !e.target.closest('.bar, [data-a=baca]')) { e.preventDefault(); semak(R.isi); } });
 
-go('main'); akaun();
+try { history.scrollRestoration = 'manual'; } catch {}
+const dahulu = (() => { try { return history.state; } catch {} })();
+papar();
+if (dahulu && dahulu.d > 0) { L = { ...dahulu }; ke('main'); } else rekod(true); // muat semula: buang entri lama, mula di Main
+akaun();
 }
 </script></body></html>

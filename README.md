@@ -6,6 +6,6 @@ Latihan dan pelajaran matematik Bahasa Melayu untuk umur 6 hingga 8 tahun. 17 le
 - Pasang di telefon: buka pautan itu, pergi ke **Ibu bapa**, ikut arahan **Pasang di peranti ini**. Selepas itu boleh main tanpa internet.
 - Muat turun ke komputer: **Code**, **Download ZIP**, ekstrak, kemudian buka `index.html`.
 - `js/enjin.js`: sukatan, penjana soalan dan peraturan naik level.
-- Ujian: `node test/enjin.test.js`
+- Ujian: `node test/enjin.test.js` dan `node test/navigasi.test.js` (butang back; perlu Playwright)
 
 Kemajuan disimpan dalam pelayar peranti. Jika dibuka sebagai artifact claude.ai, ia turut disimpan pada akaun.
