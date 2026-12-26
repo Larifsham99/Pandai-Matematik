@@ -150,7 +150,7 @@ addEventListener('appinstalled', () => { tawaran = null; if (view === 'ibu') go(
 function pasangHTML() {
   if (!web || dipasang()) return '';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-  return `<section class="card stack"><h2>Pasang di peranti ini</h2><p>Ikon wau akan muncul di skrin utama, dan anak boleh main tanpa internet.</p>${tawaran ? '<div><button class="big" data-a="pasang">Pasang</button></div>' : ios ? '<p>Dalam Safari, tekan butang <strong>Kongsi</strong>, kemudian pilih <strong>Tambah ke Skrin Utama</strong>. Pasang sebelum anak mula main, kerana app yang dipasang mungkin bermula dengan rekod kosong.</p>' : '<p>Dalam Chrome, buka menu tiga titik, kemudian pilih <strong>Pasang aplikasi</strong> atau <strong>Tambah ke skrin utama</strong>.</p>'}</section>`;
+  return `<section class="card stack"><h2>Pasang di peranti ini</h2><p>Ikon tangga 1 2 3 akan muncul di skrin utama, dan anak boleh main tanpa internet.</p>${tawaran ? '<div><button class="big" data-a="pasang">Pasang</button></div>' : ios ? '<p>Dalam Safari, tekan butang <strong>Kongsi</strong>, kemudian pilih <strong>Tambah ke Skrin Utama</strong>. Pasang sebelum anak mula main, kerana app yang dipasang mungkin bermula dengan rekod kosong.</p>' : '<p>Dalam Chrome, buka menu tiga titik, kemudian pilih <strong>Pasang aplikasi</strong> atau <strong>Tambah ke skrin utama</strong>.</p>'}</section>`;
 }
 
 // ---- Bunyi dan suara ----
