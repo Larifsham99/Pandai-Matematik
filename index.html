@@ -80,6 +80,19 @@ nav button[aria-current=page]{background:var(--soft)}
 .nota{width:112px;height:58px;border-radius:6px;border:3px solid #0004;font-size:22px}
 .syil{width:72px;height:72px;border-radius:50%;border:4px solid #0003;font-size:17px;text-align:center}
 .op{font:700 40px/1 Andika}
+/* Permainan seret, susun dan kedai duit */
+.eq{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;font:700 clamp(34px,9vw,60px)/1 Andika,sans-serif}
+.rak{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;min-height:84px}
+.slot{display:grid;place-items:center;min-width:68px;height:80px;border:4px dashed var(--ink);border-radius:18px;background:var(--soft)}
+.keping{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;position:relative}
+.keping.no{background:var(--yel);color:#1c1a33;min-width:60px;height:68px;padding:4px 8px;font:700 30px/1 Andika,sans-serif;box-shadow:0 5px 0 var(--yeld)}
+.keping.salah{opacity:.4;text-decoration:line-through;cursor:default}
+.keping.duit{background:none;padding:0;border-radius:8px}
+.keping.angkat{z-index:9;cursor:grabbing;filter:drop-shadow(0 8px 6px #0005)}
+.lubang{opacity:.25;pointer-events:none}
+.kaunter{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;width:100%;max-width:560px;min-height:112px;padding:14px;border:4px dashed var(--ink);border-radius:18px;background:var(--soft)}
+.kaunter .dim{pointer-events:none}
+.hover{background:light-dark(#fff0b3,#4a5cae)}
 /* Papan skor */
 .rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .rank li{display:grid;grid-template-columns:34px 40px 1fr auto;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:8px 14px;font-weight:700;overflow-wrap:anywhere}
@@ -104,7 +117,7 @@ fieldset{border:0;padding:0;margin:0}legend,label.l{font-weight:700;margin-botto
 </style></head><body>
 <main id="app"><p>Membuka Pandai Matematik...</p></main>
 <nav id="nav" aria-label="Menu utama" hidden></nav>
-<script src="js/enjin.js"></script>
+<script src="js/enjin.js?v=2"></script>
 <script>
 {
 const E = Enjin, $ = s => document.querySelector(s), app = $('#app'), nav = $('#nav');
@@ -159,7 +172,7 @@ function nada(...f) { if (!S.bunyi) return; try { ac = ac || new AudioContext();
 let suara = null;
 const cariSuara = () => { try { const v = speechSynthesis.getVoices(); suara = v.find(x => /^ms/i.test(x.lang)) || v.find(x => /^(id|in)\b/i.test(x.lang)) || null; } catch {} };
 cariSuara(); try { speechSynthesis.addEventListener('voiceschanged', () => { cariSuara(); document.querySelectorAll('[data-a=baca]').forEach(b => b.hidden = !suara); }); } catch {}
-const baca = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/\+/g, ' tambah ').replace(/−/g, ' tolak ').replace(/×/g, ' darab ').replace(/÷/g, ' bahagi ').replace(/= \?/g, ' sama dengan berapa?').replace(/RM(\d+)/g, '$1 ringgit')); u.voice = suara; u.lang = suara.lang; u.rate = .85; speechSynthesis.speak(u); } catch {} };
+const baca = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/\+/g, ' tambah ').replace(/−/g, ' tolak ').replace(/×/g, ' darab ').replace(/÷/g, ' bahagi ').replace(/= \?/g, ' sama dengan berapa?').replace(/ = /g, ' sama dengan ').replace(/RM(\d+)/g, '$1 ringgit')); u.voice = suara; u.lang = suara.lang; u.rate = .85; speechSynthesis.speak(u); } catch {} };
 const btnBaca = `<button class="alt" data-a="baca" ${suara ? '' : 'hidden'}>Bacakan</button>`;
 
 // ---- Lukisan ----
@@ -192,6 +205,7 @@ function tens(n) {
   return `<svg viewBox="0 0 ${x + 2} 104" width="${Math.min((x + 2) * (h ? 1 : 1.5), 560)}" role="img" aria-label="Blok ratus, puluh dan sa"><rect width="${x + 2}" height="104" rx="4" fill="#fff"/>${o}</svg>`;
 }
 const POLI = { 'segi tiga': '80,14 150,134 10,134', 'segi empat sama': '24,18 136,18 136,130 24,130', 'segi empat tepat': '4,38 156,38 156,112 4,112', pentagon: '80,8 152,60 124,142 36,142 8,60', heksagon: '44,12 116,12 154,75 116,138 44,138 6,75' };
+const wang = (n, sen) => { const c = { 1: '#9cc4f5', 5: '#8fd694', 10: '#f59a9a', 20: '#ffc27a', 50: '#86d6cf' }[n]; return sen ? `<span class="wang syil" style="background:${n >= 20 ? '#f3cf5b' : '#d5dae0'}">${n}<br>sen</span>` : `<span class="wang nota" style="background:${c}">RM${n}</span>`; };
 const V = {
   objs: v => ulang(v.n, i => benda(v.s, i >= v.n - (v.x || 0))),
   add: v => `<div class="vis objs">${ulang(v.a, () => benda(v.s))}</div><span class="op">+</span><div class="vis objs">${ulang(v.b, () => benda(v.s))}</div>`,
@@ -200,7 +214,7 @@ const V = {
   tens2: v => tens(v.a) + '<span class="op">+</span>' + tens(v.b),
   shape: v => `<svg viewBox="0 0 160 150" width="190" role="img" aria-label="Bentuk">${POLI[v.s] ? `<polygon points="${POLI[v.s]}" fill="#ffc931" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>` : '<circle cx="80" cy="75" r="64" fill="#ffc931" stroke="var(--ink)" stroke-width="5"/>'}</svg>`,
   groups: v => ulang(v.a, () => `<span class="grp">${ulang(v.b, () => '<i></i>')}</span>`),
-  duit: v => v.d.map(n => { const c = { 1: '#9cc4f5', 5: '#8fd694', 10: '#f59a9a', 20: '#ffc27a', 50: '#86d6cf' }[n]; return v.sen ? `<span class="wang syil" style="background:${n >= 20 ? '#f3cf5b' : '#d5dae0'}">${n}<br>sen</span>` : `<span class="wang nota" style="background:${c}">RM${n}</span>`; }).join(''),
+  duit: v => v.d.map(n => wang(n, v.sen)).join(''),
   jam: v => { const ha = (v.h % 12 + v.m / 60) * 30, ma = v.m * 6, tg = (a, r) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)]; return `<svg viewBox="0 0 200 200" width="250" role="img" aria-label="Muka jam"><circle cx="100" cy="100" r="94" fill="#fff" stroke="#1c1a33" stroke-width="8"/>${ulang(60, i => { const [x, y] = tg(i * 6, 88), [a, b] = tg(i * 6, i % 5 ? 84 : 79); return `<path d="M${x} ${y}L${a} ${b}" stroke="#1c1a33" stroke-width="${i % 5 ? 1 : 3}"/>`; })}${ulang(12, i => { const [x, y] = tg((i + 1) * 30, 66); return `<text x="${x}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="#1c1a33">${i + 1}</text>`; })}<path d="M100 100L${tg(ma, 53)}" stroke="#1f6fe0" stroke-width="6" stroke-linecap="round"/><path d="M100 100L${tg(ha, 34)}" stroke="#d42a3c" stroke-width="10" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#1c1a33"/></svg>`; },
   frac: v => `<svg viewBox="-104 -104 208 208" width="210" role="img" aria-label="Bulatan dibahagi ${v.d}, ${v.n} berwarna">${ulang(v.d, i => { const a = i / v.d * 2 * Math.PI, b = (i + 1) / v.d * 2 * Math.PI; return `<path d="M0 0L${100 * Math.sin(a)} ${-100 * Math.cos(a)}A100 100 0 0 1 ${100 * Math.sin(b)} ${-100 * Math.cos(b)}Z" fill="${i < v.n ? '#d42a3c' : '#fff'}" stroke="#1c1a33" stroke-width="5" stroke-linejoin="round"/>`; })}</svg>`,
   // Garis nombor: lompatan dilukis, hujungnya "?" supaya anak kira sendiri.
@@ -209,7 +223,7 @@ const V = {
     return `<svg viewBox="0 0 380 100" width="460" role="img" aria-label="Garis nombor dari ${v.a}"><path d="M10 62H370" stroke="var(--ink)" stroke-width="4"/>${ulang(hi - lo + 1, i => { const n = lo + i, q = n === e && !tunjuk; return `<path d="M${X(n)} 55v14" stroke="var(--ink)" stroke-width="3"/><text x="${X(n)}" y="92" text-anchor="middle" font-size="${n === v.a || n === e ? 24 : 18}" font-weight="700" fill="var(--ink)">${q ? '?' : rapat && n !== v.a && n !== e ? '' : n}</text>`; })}${ulang(Math.abs(v.d), i => { const p = X(v.a + s * i), q = X(v.a + s * (i + 1)); return `<path d="M${p} 54Q${(p + q) / 2} 10 ${q} 54" fill="none" stroke="var(--red)" stroke-width="4"/>`; })}<circle cx="${X(v.a)}" cy="62" r="7" fill="var(--red)"/></svg>`;
   }
 };
-const vis = (v, t) => v ? `<div class="vis ${v.k}">${V[v.k](v, t)}</div>` : '';
+const vis = (v, t) => v ? `<div class="vis ${v.k}">${V[v.k](v, t || v.t)}</div>` : '';
 const bintang = n => `<span class="stars" role="img" aria-label="${n} daripada 3 bintang">${ulang(3, i => `<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L2 9.400l7-.8z" fill="${i < n ? '#ffc931' : 'none'}" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg>`)}</span>`;
 const bintangLv = (p, i) => i < p.lv || p.tamat ? 3 : i === p.lv ? p.st : 0;
 
@@ -221,7 +235,7 @@ function langit(p) {
 <g transform="translate(770 372)"><path d="M10 50V92M50 50V92M95 50V92M130 50V92" stroke="#5b3216" stroke-width="7"/><path d="M2 8H138V56H2Z" fill="#a8622e"/><path d="M2 8H138V20H2Z" fill="#0003"/><path d="M-14 12L22-36H118L154 12Z" fill="#7a2f1c"/><path d="M22-36H118L128-22H12Z" fill="#a4452c"/><path d="M58 22H82V56H58Z" fill="#5b3216"/><path d="M16 26H42V44H16ZM98 26H124V44H98Z" fill="#ffe08a"/><path d="M58 56L44 92H72L82 56Z" fill="#8a4f24"/></g>
 <path d="M610 454Q625 ${y + 130} 575 ${y + 20}" fill="none" stroke="var(--ink)" stroke-width="2"/>
 <g transform="translate(610 456)"><path d="M-7 40V62M7 40V62" stroke="#1c1a33" stroke-width="8" stroke-linecap="round"/><path d="M-14 10Q0 0 14 10L12 44H-12Z" fill="#ffc931"/><path d="M-10 16L-2 -2M10 16L2 2" stroke="#b97a4b" stroke-width="7" stroke-linecap="round"/><circle cy="-8" r="13" fill="#b97a4b"/><path d="M-14-8Q-12-26 2-24Q16-22 13-8Q4-16-14-8Z" fill="#1c1a33"/></g><g transform="translate(575 ${y}) rotate(6)"><g class="wau">${wau(p.warna).replace('<svg ', '<svg x="-75" y="-62" width="150" height="170" ')}</g></g></svg>
-<div class="say card"><h1>${p.tamat ? 'Juara semua level' : esc(E.LEVEL[p.lv].nama)}</h1><p><strong>Level ${p.lv + 1} daripada ${E.LEVEL.length}</strong> ${bintang(bintangLv(p, p.lv))}</p><button class="big" data-a="mula">Main</button></div></div>`;
+<div class="say card"><h1>${p.tamat ? 'Juara semua level' : esc(E.LEVEL[p.lv].nama)}</h1><p><strong>Level ${p.lv + 1} daripada ${E.LEVEL.length}</strong> ${bintang(bintangLv(p, p.lv))}</p><div class="row"><button class="big" data-a="mula">Main</button>${p.tamat ? '' : '<button class="alt" data-a="cabar">Saya dah pandai</button>'}</div></div></div>`;
 }
 
 // ---- Paparan ----
@@ -245,7 +259,8 @@ function go(v) {
   }
   const sk = Object.keys(p.skill).map(Number).sort((a, b) => a - b), lemah = sk.filter(i => p.skill[i].r + p.skill[i].w >= 5 && E.tepat(p, i) < .7);
   lukis(atas(p) + `<div class="stack"><section class="card stack"><h1>Laporan ${esc(p.name)}</h1>${sk.length ? `<p>${lemah.length ? `Perlu bantuan: <strong>${lemah.map(i => E.LEVEL[i].nama).join(', ')}</strong>. Buka Pelajaran dan ulang bersama-sama.` : 'Tiada topik yang ketara lemah setakat ini.'}</p><p class="dim">Jawapan betul pada cubaan pertama</p><div>${sk.map(i => { const s = p.skill[i], t = Math.round(E.tepat(p, i) * 100); return `<div class="skill"><span>${E.LEVEL[i].nama}</span><strong>${s.r}/${s.r + s.w}</strong><div class="m"><i style="width:${t}%"></i></div></div>`; }).join('')}</div>` : '<p>Laporan muncul selepas soalan pertama dijawab.</p>'}</section>
-${pasangHTML()}<section class="card stack"><h2>Bagaimana level naik</h2><p>Setiap level ada 3 tahap, satu bintang setiap tahap. Anak naik tahap selepas 3 jawapan betul berturut-turut, atau 4 betul daripada 5. Selepas tahap ketiga (4 betul daripada 5), level naik sendiri.</p><p>Jika 3 daripada 5 jawapan salah, soalan jadi lebih mudah atau pelajaran ditunjukkan semula. Hanya jawapan betul kali pertama dikira. Setiap soalan keenam mengulang kaji topik lama yang paling lemah.</p></section>
+<section class="card stack"><h2>Bonus: topik lebih awal</h2><p>Soalan duit, darab dan bahagi diselit sedikit demi sedikit. Jika anak salah atau langkau dua kali berturut-turut, topik itu ditangguhkan dan dicuba semula selepas 40 soalan. Bonus tidak menjejaskan level.</p><dl class="facts">${Object.entries(E.BONUS).map(([k, b]) => `<div><dt>${b.nama}</dt><dd style="font-size:22px">${p.tamat || p.lv >= b.hingga ? 'Dalam level biasa' : { belum: 'Belum dicuba', cuba: 'Sedang dicuba', sedia: 'Sedia', tangguh: 'Ditangguhkan' }[E.statusBonus(p, k)]}</dd></div>`).join('')}</dl></section>
+${pasangHTML()}<section class="card stack"><h2>Bagaimana level naik</h2><p>Setiap level ada 3 tahap, satu bintang setiap tahap. Anak naik tahap selepas 3 jawapan betul berturut-turut, atau 4 betul daripada 5. Selepas tahap ketiga (4 betul daripada 5), level naik sendiri.</p><p>Butang <strong>Langkau</strong> tidak menolak mata. Butang <strong>Saya dah pandai</strong> memberi 5 soalan susah: 4 betul, anak terus lompat level. Cabaran ini juga ditawarkan sendiri jika 5 soalan pertama sesuatu level semuanya betul.</p><p>Jika 3 daripada 5 jawapan salah, soalan jadi lebih mudah atau pelajaran ditunjukkan semula. Hanya jawapan betul kali pertama dikira. Setiap soalan keenam mengulang kaji topik lama yang paling lemah.</p></section>
 <section class="card stack"><h2>Tetapan</h2><div><label class="l" for="setlv">Tukar level ${esc(p.name)}</label><select id="setlv">${E.LEVEL.map((l, i) => `<option value="${i}" ${i === p.lv ? 'selected' : ''}>${i + 1}. ${l.nama}</option>`).join('')}</select></div><div class="row"><button class="alt" data-a="bunyi">Bunyi: ${S.bunyi ? 'hidup' : 'mati'}</button><button class="alt" data-a="baru">Tambah pemain</button><button class="alt del" data-a="padam">Padam ${esc(p.name)}</button></div></section></div>`, true);
 }
 function baru() {
@@ -265,32 +280,123 @@ function ajar(i, sambung) { // sambung: kembali ke pusingan yang sedang berjalan
   lukis(`<div class="bar"><button class="alt" data-a="go" data-v="${sambung ? 'main' : 'peta'}">Kembali</button><span class="pts">Level ${i + 1}</span></div><div class="card stack"><div class="row" style="justify-content:space-between"><h1>${l.nama}</h1>${btnBaca.replace('data-a="baca"', `data-a="baca" data-t="${esc(l.ajar.map(x => x[0]).join(' '))}"`).replace('hidden', suara ? '' : 'hidden')}</div>${l.ajar.map(([t, v]) => `<div class="fb" style="max-width:none"><p style="font-size:20px;text-align:center">${esc(t)}</p>${vis(v, true)}</div>`).join('')}<div><button class="big" data-a="${sambung ? 'soal' : 'latih'}" data-i="${i}">${sambung ? 'Sambung' : 'Latih'}</button></div></div>`);
 }
 function mula(latih) { R = { i: 0, betul: 0, mata: 0, latih }; soal(); }
+// Cabaran lompat level: 5 soalan susah, 4 betul terus naik.
+function cabar() { R = { i: 0, betul: 0, mata: 0, cabar: { n: 0, betul: 0 } }; soal(); }
+function tamatCabaran() {
+  const p = P(), c = R.cabar, r = E.cabaran(p, c.betul);
+  if (r.naikLevel || r.tamat) { save(p); R = { i: 0, betul: 0, mata: 0, r }; return lagi(); }
+  R = { i: 0, betul: 0, mata: 0 };
+  lukis(`<div class="over"><div class="wau2 pop">${wau(p.warna)}</div><div class="card stack" style="justify-items:center;max-width:560px"><h1>Cubaan yang berani!</h1><p>${c.betul} betul kali pertama. Perlu ${E.CABAR.lulus} untuk lompat level. Main sedikit lagi, kemudian cuba semula.</p><div class="row" style="justify-content:center"><button class="big" data-a="mula">Main</button><button class="alt" data-a="ajarS" data-i="${p.lv}">Tengok pelajaran</button></div></div></div>`);
+}
 function soal() {
   if (!R) return go('main');
+  const c = R.cabar;
+  if (c && (c.betul >= E.CABAR.lulus || c.n - c.betul > E.CABAR.jumlah - E.CABAR.lulus)) return tamatCabaran();
   if (R.i >= 10) return tamatPusingan();
-  const p = P(), q = E.seterusnya(p, R.latih, lama); lama = [...lama, E.kunci(q)].slice(-6);
-  R.q = q; R.cuba = 1; R.isi = ''; R.siap = false;
-  lukis(`<div class="bar"><button class="alt" data-a="go" data-v="main">Henti</button><div class="prog" role="progressbar" aria-label="Soalan" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${R.i}"><i style="width:${R.i * 10}%"></i></div><span class="pts" id="mata">${p.pts} mata</span></div>
-<div class="card q"><div class="row" style="justify-content:center"><span class="dim">${q.ulang ? 'Ulang kaji: ' : ''}${E.LEVEL[q.lv].nama}</span>${q.ulang ? '' : bintang(p.st)}${btnBaca.replace('hidden', suara ? '' : 'hidden')}</div>
+  const p = P(), q = c ? { ...E.baharu(p.lv, 2, lama), ulang: true } : E.seterusnya(p, R.latih, lama), maju = c ? c.n * 20 : R.i * 10; lama = [...lama, E.kunci(q)].slice(-6);
+  R.q = q; R.cuba = 1; R.isi = ''; R.letak = []; R.salah = []; R.siap = false;
+  lukis(`<div class="bar"><button class="alt" data-a="go" data-v="main">Henti</button><div class="prog" role="progressbar" aria-label="Soalan" aria-valuemin="0" aria-valuemax="${c ? 5 : 10}" aria-valuenow="${c ? c.n : R.i}"><i style="width:${maju}%"></i></div><span class="pts" id="mata">${p.pts} mata</span></div>
+<div class="card q"><div class="row" style="justify-content:center"><span class="dim">${c ? 'Cabaran: ' : q.bonus ? 'Bonus: ' : q.ulang ? 'Ulang kaji: ' : ''}${q.bonus ? E.BONUS[q.bonus].nama : E.LEVEL[q.lv].nama}</span>${q.ulang ? '' : bintang(p.st)}${btnBaca.replace('hidden', suara ? '' : 'hidden')}</div>
 <p class="t ${/^[\d +−×÷=?]+$/.test(q.text) ? 'sum' : ''}">${esc(q.text)}</p>${vis(q.vis)}
-<div id="fb" aria-live="polite" style="width:100%;display:grid;justify-items:center"></div><div id="ans" style="width:100%;display:grid;gap:14px;justify-items:center">${q.opts ? `<div class="opts">${q.opts.map(o => `<button data-a="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : `<div class="box" id="box" aria-live="polite">${q.unit}?</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="num" data-n="${n}">${n}</button>`).join('')}<button class="del" data-a="num" data-n="x">Padam</button><button data-a="num" data-n="0">0</button><button class="go" data-a="semak">Semak</button></div>`}</div></div>`);
+<div id="fb" aria-live="polite" style="width:100%;display:grid;justify-items:center"></div><div id="ans" style="width:100%;display:grid;gap:14px;justify-items:center">${q.main ? papan() : q.opts ? `<div class="opts">${q.opts.map(o => `<button data-a="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : `<div class="box" id="box" aria-live="polite">${q.unit}?</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="num" data-n="${n}">${n}</button>`).join('')}<button class="del" data-a="num" data-n="x">Padam</button><button data-a="num" data-n="0">0</button><button class="go" data-a="semak">Semak</button></div>`}</div><div class="row" id="lang" style="justify-content:center"><button class="alt" data-a="langkau">Langkau</button>${q.ulang || p.tamat ? '' : '<button class="alt" data-a="cabar">Saya dah pandai</button>'}</div></div>`);
 }
-function isi(n) { if (!R || !R.q || R.q.opts || R.siap) return; R.isi = n === 'x' ? R.isi.slice(0, -1) : (R.isi + n).slice(0, 4); $('#box').textContent = R.q.unit + (R.isi || '?'); }
+function langkau() {
+  if (!R || R.siap) return;
+  const p = P(); E.langkau(p, R.q); save(p); if (R.cabar) R.cabar.n++; soal();
+}
+
+// ---- Papan seret: R.letak[petak] = nombor siri keping. Boleh seret, tekan, atau guna papan kekunci. ----
+const namaDuit = (n, sen) => sen ? `${n} sen` : `RM${n}`;
+function keping(i) {
+  const q = R.q, n = q.keping[i], mati = R.salah.includes(i);
+  return q.main === 'bayar' ? `<button class="keping duit" data-a="keping" data-i="${i}" aria-label="${namaDuit(n, q.sen)}">${wang(n, q.sen)}</button>`
+    : `<button class="keping no ${mati ? 'salah' : ''}" data-a="keping" data-i="${i}" ${mati ? 'disabled' : ''}>${n}</button>`;
+}
+function papan() {
+  const q = R.q, ada = i => R.letak.includes(i), slot = j => `<span class="slot" data-petak="${j}">${R.letak[j] == null ? '' : keping(R.letak[j])}</span>`;
+  const rak = `<div class="rak" data-rak>${q.keping.map((n, i) => ada(i) ? q.main === 'bayar' ? `<span class="lubang">${wang(n, q.sen)}</span>` : '' : keping(i)).join('')}</div>`;
+  const semakBtn = siap => `<button class="big" data-a="semak" ${siap ? '' : 'disabled style="opacity:.45"'}>Semak</button>`;
+  if (q.main === 'seret') return `<div class="eq">${q.eq.map(x => x === null ? slot(0) : `<span>${x}</span>`).join('')}</div>${rak}`;
+  if (q.main === 'susun') return `<div class="rak">${q.keping.map((_, j) => slot(j)).join('')}</div>${rak}${semakBtn(R.letak.filter(x => x != null).length === q.keping.length)}`;
+  return `<div class="kaunter" data-petak="k" aria-label="Kaunter">${R.letak.length ? R.letak.map(keping).join('') : '<span class="dim">Seret atau tekan duit untuk letak di sini</span>'}</div>${rak}${semakBtn(R.letak.length)}`;
+}
+function lukisPapan(fokus) { $('#ans').innerHTML = papan(); const b = fokus != null && document.querySelector(`.keping[data-i="${fokus}"]`); if (b) b.focus({ preventScroll: true }); }
+// petak: nombor petak, 'k' kaunter, atau null untuk pulang ke rak
+function letak(i, petak) {
+  if (!R || R.siap || !R.q.main || R.salah.includes(i)) return;
+  const q = R.q, dari = R.letak.indexOf(i);
+  if (q.main === 'bayar') { R.letak = R.letak.filter(x => x !== i); if (petak != null) R.letak.push(i); }
+  else {
+    const ganti = petak == null ? null : R.letak[petak];
+    if (dari >= 0) R.letak[dari] = ganti === i ? null : ganti;
+    if (petak != null) R.letak[petak] = i;
+  }
+  nada(petak == null ? 330 : 440);
+  lukisPapan(i);
+  if (q.main === 'seret' && petak != null) semak(String(q.keping[i]));
+}
+function tekan(i) {
+  if (R.letak.includes(i)) return letak(i, null);
+  letak(i, R.q.main === 'bayar' ? 'k' : R.q.keping.findIndex((_, j) => R.letak[j] == null));
+}
+const jawapanPapan = () => R.q.main === 'bayar' ? String(R.letak.reduce((a, i) => a + R.q.keping[i], 0)) : R.letak.map(i => R.q.keping[i]).join();
+let D = null, sudah = false, tunggu = 0; // keping yang sedang dipegang; sudah: sentuhan ini telah dikira
+const petakDi = (x, y) => { // petak terdekat dengan jari; ruang lebih 24px untuk jari kecil
+  let j = null, m = 25;
+  document.querySelectorAll('[data-petak]').forEach(el => { const b = el.getBoundingClientRect(), d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)); if (d < m) { m = d; j = el; } });
+  return j;
+};
+document.addEventListener('pointerdown', e => {
+  sudah = false;
+  const b = e.target.closest('.keping'); if (D || !b || b.disabled || e.button || !R || R.siap) return;
+  D = { b, i: +b.dataset.i, id: e.pointerId, x: e.clientX, y: e.clientY, gerak: false };
+});
+document.addEventListener('pointermove', e => {
+  if (!D || e.pointerId !== D.id) return;
+  const dx = e.clientX - D.x, dy = e.clientY - D.y;
+  if (!D.gerak && Math.hypot(dx, dy) < 8) return;
+  D.gerak = true; D.b.classList.add('angkat'); D.b.style.transform = `translate(${dx}px,${dy}px)`;
+  const p = petakDi(e.clientX, e.clientY); document.querySelectorAll('[data-petak]').forEach(x => x.classList.toggle('hover', x === p));
+});
+const lepas = e => {
+  if (!D || e.pointerId !== D.id) return;
+  const d = D; D = null;
+  // Tekan biasa dikira oleh klik. Selepas seretan, skrin sentuh kadang-kadang tidak hantar klik: kira sendiri.
+  if (!d.gerak) { if (e.type === 'pointerup') tunggu = setTimeout(() => { if (d.b.isConnected && !sudah) { sudah = true; tekan(d.i); } }, 120); return; }
+  if (!d.b.isConnected) return;
+  sudah = true;
+  const p = e.type === 'pointerup' ? petakDi(e.clientX, e.clientY) : null, di = R && R.letak.includes(d.i);
+  if (e.type === 'pointerup' && (p || di)) return letak(d.i, p ? p.dataset.petak === 'k' ? 'k' : +p.dataset.petak : null);
+  d.b.classList.remove('angkat'); d.b.style.transform = ''; document.querySelectorAll('.hover').forEach(x => x.classList.remove('hover'));
+};
+addEventListener('pointerup', lepas); addEventListener('pointercancel', lepas);
+document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.keping')) e.preventDefault(); });
+
+function isi(n) { if (!R || !R.q || R.q.opts || R.q.main || R.siap) return; R.isi = n === 'x' ? R.isi.slice(0, -1) : (R.isi + n).slice(0, 4); $('#box').textContent = R.q.unit + (R.isi || '?'); }
 function semak(jwb, btn) {
   if (!R || R.siap || jwb === '') return;
-  const q = R.q, ok = q.opts ? jwb === q.ans : +jwb === +q.ans, fb = $('#fb');
+  const q = R.q, ok = q.opts || q.main ? jwb === q.ans : +jwb === +q.ans, fb = $('#fb');
   if (!ok && R.cuba === 1) {
-    R.cuba = 2; nada(260, 220); if (btn) { btn.classList.add('no'); btn.disabled = true; } else { R.isi = ''; $('#box').textContent = q.unit + '?'; }
-    fb.innerHTML = `<div class="fb shake"><strong>Belum tepat. Cuba sekali lagi.</strong><p>${esc(q.hint)}</p>${vis(q.hvis)}</div>`; return;
+    R.cuba = 2; nada(260, 220); if (q.main) {
+      if (q.main === 'seret') { R.salah = [R.letak[0]]; R.letak = []; lukisPapan(); }
+    } else if (btn) { btn.classList.add('no'); btn.disabled = true; } else { R.isi = ''; $('#box').textContent = q.unit + '?'; }
+    fb.innerHTML = `<div class="fb shake"><strong>Belum tepat. Cuba sekali lagi.</strong><p>${q.main === 'bayar' ? `Duit di kaunter ${namaDuit(jwb, q.sen)}. Perlu ${+jwb > +q.ans ? 'kurang' : 'lebih'}. ` : ''}${esc(q.hint)}</p>${vis(q.hvis)}</div>`; return;
   }
   R.siap = true; const p = P(), r = E.jawab(p, q, ok ? R.cuba : 0, hariKe()); save(p);
-  R.i++; R.mata += r.mata; if (ok && R.cuba === 1) R.betul++; R.r = r;
-  $('#mata').textContent = p.pts + ' mata'; $('.prog i').style.width = R.i * 10 + '%';
+  // Bonus yang salah tidak mengambil giliran dalam pusingan.
+  if (!q.bonus || ok) R.i++;
+  R.mata += r.mata; if (ok && R.cuba === 1) R.betul++; R.r = r;
+  if (R.cabar) { R.cabar.n++; if (ok && R.cuba === 1) R.cabar.betul++; }
+  $('#lang').remove();
+  $('#mata').textContent = p.pts + ' mata'; $('.prog i').style.width = (R.cabar ? R.cabar.n * 20 : R.i * 10) + '%';
   ok ? nada(523, 659, 784) : nada(260, 220);
   document.querySelectorAll('.opts button').forEach(b => { b.disabled = true; if (b.dataset.o === q.ans) b.classList.add('good'); });
-  if (!q.opts) $('#ans').innerHTML = `<div class="box">${q.unit}${q.ans}</div>`;
+  if (q.main === 'seret') $('#ans').innerHTML = `<div class="eq">${q.eq.map(x => x === null ? `<span class="slot" style="border-style:solid">${q.ans}</span>` : `<span>${x}</span>`).join('')}</div>`;
+  else if (q.main === 'susun') $('#ans').innerHTML = `<div class="rak">${q.ans.split(',').map(x => `<span class="slot" style="border-style:solid;font:700 30px/1 Andika,sans-serif">${x}</span>`).join('')}</div>`;
+  else if (q.main) $('#ans').innerHTML = vis({ k: 'duit', d: ok ? R.letak.map(i => q.keping[i]) : q.contoh, sen: q.sen });
+  else if (!q.opts) $('#ans').innerHTML = `<div class="box">${q.unit}${q.ans}</div>`;
   const puji = p.run >= 5 && p.run % 5 === 0 ? `${p.run} betul berturut-turut!` : ['Betul!', 'Tepat sekali!', 'Bagus!', 'Pandai!'][p.n % 4];
-  fb.innerHTML = `<div class="fb pop ${ok ? 'ok' : ''}"><strong>${ok ? `${puji} +${r.mata} mata` : `Jawapannya ${q.unit}${q.ans}`}</strong><p>${esc(q.why)}</p>${r.naikTahap ? `<p><strong>Dapat satu bintang.</strong> Soalan seterusnya lebih mencabar.</p>${bintang(p.st)}` : r.turun ? '<p>Jom cuba soalan yang lebih mudah dahulu.</p>' : ''}<button class="big" id="next" data-a="lagi">Seterusnya</button></div>`;
+  fb.innerHTML = `<div class="fb pop ${ok ? 'ok' : ''}"><strong>${ok ? `${puji} +${r.mata} mata` : q.main === 'susun' ? 'Ini susunannya' : `Jawapannya ${q.main === 'bayar' ? namaDuit(q.ans, q.sen) : q.unit + q.ans}`}</strong><p>${esc(ok && q.main === 'bayar' ? `${R.letak.map(i => namaDuit(q.keping[i], q.sen)).join(' + ')} = ${namaDuit(q.ans, q.sen)}` : q.why)}</p>${r.naikTahap ? `<p><strong>Dapat satu bintang.</strong> Soalan seterusnya lebih mencabar.</p>${bintang(p.st)}` : r.turun ? '<p>Jom cuba soalan yang lebih mudah dahulu.</p>' : ''}<button class="big" id="next" data-a="lagi">Seterusnya</button></div>`;
   $('#next').focus({ preventScroll: true }); $('#next').scrollIntoView({ block: 'nearest' });
 }
 function lagi() {
@@ -301,6 +407,7 @@ function lagi() {
     return lukis(`<div class="over"><div class="wau2 pop">${wau(p.warna)}</div><div class="card stack" style="justify-items:center;max-width:560px">${bintang(3)}<h1>${r.tamat ? `Tahniah ${esc(p.name)}, semua level tamat!` : `Naik ke level ${p.lv + 1}!`}</h1><p>${r.tamat ? 'Sekarang kamu dapat soalan campuran daripada semua level.' : `Wau kamu terbang lebih tinggi. Topik baharu: <strong>${l.nama}</strong>`}</p><button class="big" data-a="${r.tamat ? 'soal' : 'ajarS'}" data-i="${p.lv}">${r.tamat ? 'Teruskan' : 'Belajar topik ini'}</button></div></div>`);
   }
   if (r.ajar) return ajar(p.lv, true);
+  if (r.tawar) { r.tawar = false; return lukis(`<div class="over"><div class="wau2 pop">${wau(p.warna)}</div><div class="card stack" style="justify-items:center;max-width:560px"><h1>Wah, semuanya betul!</h1><p>Nak cuba cabaran? Jawab 5 soalan susah. 4 betul, kamu terus lompat ke level seterusnya.</p><div class="row" style="justify-content:center"><button class="big" data-a="cabar">Cuba cabaran</button><button class="alt" data-a="soal">Main macam biasa</button></div></div></div>`); }
   soal();
 }
 function tamatPusingan() {
@@ -312,8 +419,8 @@ const A = {
   pasang: async () => { const t = tawaran; tawaran = null; if (t) { await t.prompt(); await t.userChoice; } go('ibu'); },
   go: b => go(b.dataset.v), mula: () => { const p = P(); p.n || p.tamat ? mula() : (R = { i: 0, betul: 0, mata: 0 }, ajar(p.lv, true)); }, tukar, baru,
   pilih: b => { S.cur = b.dataset.i; save(); go('main'); }, ajar: b => ajar(+b.dataset.i), ajarS: b => ajar(+b.dataset.i, true),
-  latih: b => { const i = +b.dataset.i; i === P().lv && !P().tamat ? mula() : mula(i); }, soal, lagi, opt: b => semak(b.dataset.o, b), num: b => isi(b.dataset.n), semak: () => semak(R.isi),
-  baca: b => baca(b.dataset.t || R.q.text), bunyi: b => { S.bunyi = !S.bunyi; save(); b.textContent = 'Bunyi: ' + (S.bunyi ? 'hidup' : 'mati'); nada(660); },
+  latih: b => { const i = +b.dataset.i; i === P().lv && !P().tamat ? mula() : mula(i); }, soal, lagi, opt: b => semak(b.dataset.o, b), num: b => isi(b.dataset.n), semak: () => semak(R.q.main ? jawapanPapan() : R.isi), langkau, cabar, keping: b => { clearTimeout(tunggu); if (!sudah) tekan(+b.dataset.i); sudah = false; },
+  baca: b => baca(b.dataset.t || R.q.baca || R.q.text), bunyi: b => { S.bunyi = !S.bunyi; save(); b.textContent = 'Bunyi: ' + (S.bunyi ? 'hidup' : 'mati'); nada(660); },
   padam: b => { if (!b.dataset.ya) { b.dataset.ya = 1; b.textContent = 'Tekan sekali lagi untuk padam semua rekod'; return; } const p = P(), i = S.ps.indexOf(p); S.ps[i] = { id: p.id, del: true, t: Date.now() }; S.cur = null; save(S.ps[i]); go('main'); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b); });

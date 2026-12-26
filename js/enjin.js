@@ -180,36 +180,114 @@
     return { ...q, lv, st };
   }
 
+  // ---- Permainan: soalan biasa ditukar kepada seret, susun atau bayar ----
+  // main: 'seret' (eq dengan satu kotak null), 'susun' (ans: nombor dipisah koma), 'bayar' (ans: jumlah duit).
+  const RM = n => `RM${n}`, SEN = n => `${n} sen`;
+  function seret(q) {
+    const m = q.text.match(/^(\d+) ([+−×÷]) (\d+) = \?$/); if (!m) return q;
+    const a = +m[1], o = m[2], b = +m[3], c = +q.ans, eq = [a, o, b, '=', c];
+    // Kotak di sebelah kiri hanya selepas tahap 1, dan untuk nombor kecil atau sifir.
+    const i = q.st && (/[×÷]/.test(o) || Math.max(a, c) <= 20) ? pick([0, 2, 4]) : 4, v = eq[i], x = {};
+    if (i < 4) {
+      const jejak = (dari, d) => ({ k: 'line', a: dari, d, t: 1 });
+      if (o === '+') { const k = i ? a : b; x.hint = `Mula di ${k}. Berapa langkah lagi untuk sampai ${c}?`; x.hvis = jejak(k, v); }
+      else if (o === '−' && i) { x.hint = `Mula di ${a}. Berapa langkah ke belakang untuk sampai ${c}?`; x.hvis = jejak(a, -b); }
+      else if (o === '−') { x.hint = `Kira balik: ${c} tambah ${b}.`; x.hvis = hop(c, b); }
+      else if (o === '×') x.hint = `${i ? a : b} darab berapa jadi ${c}? Kira lompat ${i ? a : b}-${i ? a : b}.`;
+      else x.hint = i ? `${a} dikongsi kepada berapa kumpulan supaya setiap satu dapat ${c}?` : `Kira balik: ${b} × ${c}.`;
+    }
+    eq[i] = null;
+    return { ...q, ...x, main: 'seret', text: 'Seret nombor ke kotak kosong', eq, ans: String(v), opts: null,
+      keping: i === 4 && q.opts ? q.opts.map(Number) : near(v, i === 4 && o === '×' || i === 0 && o === '÷' ? b : 1, /[×÷]/.test(o) ? 1 : 0), baca: eq.map(y => y === null ? 'berapa' : y).join(' ') };
+  }
+  function susun(q) {
+    const s = q.lv > 1 ? beza(4, 100, 999) : [() => beza(3, 1, 10), () => beza(4, 1, 20), () => beza(5, 1, 20)][q.st]();
+    const turun = q.st > 0 && Math.random() < .4, u = s.slice().sort((x, y) => turun ? y - x : x - y);
+    let k; do k = shuffle(s); while (k.join() === u.join());
+    return { ...Q(`Susun daripada ${turun ? 'besar kepada kecil' : 'kecil kepada besar'}`, u.join(), { hint: `Cari nombor paling ${turun ? 'besar' : 'kecil'} dahulu. Letak di kotak pertama.`, why: u.join(', ') }), main: 'susun', keping: k };
+  }
+  const BARANG = ['Bola', 'Buku cerita', 'Kereta mainan', 'Topi', 'Botol air', 'Kotak pensel'];
+  function bayar(t, baki) { // tahap 0: RM kecil, 1: hingga RM10, 2: sen
+    const sen = t === 2 && !baki, L = sen ? SEN : RM, d = sen ? [50, 20, 20, 10, 10] : baki ? [10, 5, 1, 1, 1, 1] : t ? [5, 5, 1, 1, 1, 1] : [5, 1, 1, 1, 1];
+    const by = pick([10, 20]), h = baki ? ri(1, by - 1) : sen ? ri(2, 10) * 10 : t ? ri(5, 10) : ri(2, 8), n = baki ? by - h : h;
+    const contoh = []; let x = n; for (const v of d) if (v <= x) { contoh.push(v); x -= v; }
+    return { ...Q(baki ? `Harga RM${h}. Pembeli bayar RM${by}. Beri bakinya.` : `${pick(BARANG)} ini harganya ${L(n)}. Bayar tepat-tepat.`, n, { hint: baki ? `Kira dari ${h} naik ke ${by}.` : 'Mula dengan duit paling besar yang tidak lebih daripada harga.', why: `${contoh.map(L).join(' + ')} = ${L(n)}` }), main: 'bayar', keping: d, sen: +sen, contoh };
+  }
+  // Tukar soalan kepada permainan jika jenisnya sesuai. Lain-lain dipulangkan seperti asal.
+  function permainan(q) {
+    const g = q.lv === 1 || q.lv === 12 ? susun(q) : q.lv === 7 ? bayar([0, 2, 1][q.st], q.st === 2) : seret(q);
+    return { ...g, lv: q.lv, st: q.st };
+  }
+
+  // ---- Bonus: topik awal diselit; ditangguhkan jika anak belum sedia ----
+  const BONUS = { duit: { dari: 3, hingga: 7, nama: 'Kedai duit' }, darab: { dari: 4, hingga: 11, nama: 'Darab' }, bahagi: { dari: 4, hingga: 14, nama: 'Bahagi' } };
+  function bonus(k, t) {
+    let q;
+    if (k === 'duit') q = bayar(t);
+    else if (k === 'darab') {
+      const a = ri(2, t ? 5 : 3), b = t === 0 ? ri(2, 3) : t === 1 ? pick([2, 3, 5]) : pick([2, 5, 10]);
+      q = darab(a, b, { opts: near(a * b, 1, 1), vis: t < 2 ? { k: 'groups', a, b } : null, ...(t === 0 ? { text: `Ada ${a} bakul. Setiap bakul ada ${b} guli. Berapa guli semua sekali?`, hint: `Kira semua guli, atau tambah ${Array(a).fill(b).join(' + ')}.` } : {}) });
+    } else {
+      const b = t ? ri(2, 3) : 2, c = ri(2, t ? 5 : 4);
+      q = bahagi(b, c, { opts: near(c, 1, 1), vis: t < 2 ? { k: 'objs', n: b * c, s: 'guli' } : null, ...(t < 2 ? { text: `${b * c} guli dikongsi sama banyak kepada ${b} orang. Berapa guli setiap orang dapat?` } : {}) });
+    }
+    return { ...q, bonus: k, lv: BONUS[k].hingga, st: t };
+  }
+  const ke = p => p.k == null ? p.n : p.k; // soalan yang sudah ditunjuk, termasuk yang dilangkau
+  const rekodB = (p, k) => p.b && p.b[k] || { t: 0, r: 0, w: 0, tunda: 0, akhir: -1 };
+  const statusBonus = (p, k) => { const b = rekodB(p, k); return ke(p) < b.tunda ? 'tangguh' : b.akhir < 0 ? 'belum' : b.t ? 'sedia' : 'cuba'; };
+  function pilihBonus(p) {
+    const s = ke(p) % 10, ada = k => p.lv >= BONUS[k].dari && p.lv < BONUS[k].hingga && ke(p) >= rekodB(p, k).tunda;
+    if (s === 3) return ada('duit') ? 'duit' : null;
+    if (s !== 7 && s !== 1) return null;
+    return ['darab', 'bahagi'].filter(k => ada(k) && (s === 7 || rekodB(p, k).t > 0)).sort((a, b) => rekodB(p, a).akhir - rekodB(p, b).akhir)[0] || null;
+  }
+  // hasil: 1 betul kali pertama, 2 betul kali kedua, 0 salah atau langkau.
+  function catatBonus(p, k, hasil) {
+    const b = { ...rekodB(p, k), akhir: ke(p) };
+    if (hasil === 1) { b.w = 0; if (++b.r >= 2) { b.r = 0; b.t = Math.min(2, b.t + 1); } }
+    else { b.r = 0; b.w = hasil ? 0 : b.w + 1; if (b.w >= 2) { b.w = 0; b.t = Math.max(0, b.t - 1); b.tunda = ke(p) + 41; } }
+    p.b = { ...p.b, [k]: b };
+  }
+
   // ---- Kemajuan ----
   const MULA = { 6: 0, 7: 4, 8: 8 };
   const pemain = (id, name, umur, warna) => ({ id, name, warna, lv: MULA[umur] || 0, st: 0, win: [], skill: {}, pts: 0, days: {}, run: 0, best: 0, n: 0, tamat: false, t: Date.now() });
 
-  // Pilih soalan seterusnya. Setiap soalan ke-6 ialah ulang kaji level lama yang paling lemah.
+  // Pilih soalan seterusnya. Kadang-kadang bonus atau permainan. Setiap soalan ke-6 ialah ulang kaji level lama yang paling lemah.
   function seterusnya(p, latih, lama = []) {
     let lv = p.lv, st = p.st, ulang = false;
+    const bn = latih == null && !p.tamat && pilihBonus(p);
+    if (bn) { let q, i = 0; do q = bonus(bn, rekodB(p, bn).t); while (lama.includes(kunci(q)) && ++i < 30); return { ...q, ulang: true }; }
     if (latih != null) { lv = latih; st = ri(0, 2); ulang = true; }
     else if (p.tamat) { lv = ri(0, LEVEL.length - 1); st = ri(1, 2); ulang = true; }
-    else if (p.n % 6 === 5) {
+    else if (ke(p) % 6 === 5) {
       const c = Object.keys(p.skill).map(Number).filter(x => x < p.lv).map(x => ({ x, a: tepat(p, x) + Math.random() * .3 })).sort((a, b) => a.a - b.a);
       if (c.length) { lv = c[0].x; st = 1; ulang = true; }
     }
-    let q, i = 0; do q = soalan(lv, st); while (lama.includes(kunci(q)) && ++i < 30);
-    return { ...q, ulang };
+    return { ...baharu(lv, st, lama), ulang };
   }
-  const kunci = q => q.text + JSON.stringify(q.vis);
+  function baharu(lv, st, lama = []) {
+    let q, i = 0; do { q = soalan(lv, st); if (Math.random() < .45) q = permainan(q); } while (lama.includes(kunci(q)) && ++i < 30);
+    return q;
+  }
+  const kunci = q => q.text + JSON.stringify([q.vis, q.eq, q.main === 'susun' && q.ans]);
   const tepat = (p, lv) => { const s = p.skill[lv]; return s ? s.r / (s.r + s.w) : 0; };
 
   // Rekod jawapan. cuba: 1 = betul kali pertama, 2 = betul kali kedua, 0 = salah.
   // Naik: 3 betul berturut (tahap 1 dan 2), atau 4 daripada 5 terakhir. Tahap 3 perlu 5 jawapan.
   // Turun atau ulang pelajaran: 3 salah daripada 5 terakhir.
   function jawab(p, q, cuba, hari) {
-    const ok = cuba === 1, r = { mata: 0, naikTahap: false, naikLevel: false, turun: false, ajar: false, tamat: false };
-    p.n++;
-    const s = p.skill[q.lv] || (p.skill[q.lv] = { r: 0, w: 0 }); ok ? s.r++ : s.w++;
-    p.run = ok ? p.run + 1 : 0; p.best = Math.max(p.best, p.run);
+    const ok = cuba === 1, r = { mata: 0, naikTahap: false, naikLevel: false, turun: false, ajar: false, tamat: false, tawar: false };
+    if (q.bonus) catatBonus(p, q.bonus, cuba);
+    else { const s = p.skill[q.lv] || (p.skill[q.lv] = { r: 0, w: 0 }); ok ? s.r++ : s.w++; }
+    p.k = ke(p) + 1; p.n++;
+    p.run = ok ? p.run + 1 : q.bonus ? p.run : 0; p.best = Math.max(p.best, p.run);
     r.mata = cuba === 1 ? 10 + (p.run % 5 === 0 ? 10 : 0) : cuba === 2 ? 5 : 0;
     p.pts += r.mata; p.days[hari] = (p.days[hari] || 0) + r.mata;
-    if (!q.ulang) {
+    if (!q.ulang && !q.bonus) {
+      const w0 = p.awal && p.awal.lv === p.lv ? p.awal : { lv: p.lv, n: 0, r: 0 };
+      p.awal = { lv: p.lv, n: w0.n + 1, r: w0.r + ok };
       p.win = [...p.win, ok ? 1 : 0].slice(-5);
       const w = p.win, sum = w.reduce((a, b) => a + b, 0);
       if (p.st < 2 && w.length >= 3 && w.slice(-3).every(Boolean) || w.length === 5 && sum >= 4) {
@@ -222,12 +300,27 @@
         if (p.st > 0) { p.st--; r.turun = true; } else r.ajar = true;
       }
     }
+    // Lima soalan pertama level ini semuanya betul: tawarkan lompat level.
+    r.tawar = !q.ulang && !q.bonus && !r.naikLevel && !r.tamat && p.awal.n === 5 && p.awal.r === 5;
     p.t = Date.now();
+    return r;
+  }
+  // Langkau: tiada mata ditolak dan tidak dikira salah. Hanya bonus mengambil kira tanda kurang minat.
+  function langkau(p, q) { if (q.bonus) catatBonus(p, q.bonus, 0); p.k = ke(p) + 1; p.t = Date.now(); }
+  // Cabaran lompat level: 4 daripada 5 soalan paling susah. Gagal tidak mengubah apa-apa.
+  const CABAR = { jumlah: 5, lulus: 4 };
+  function cabaran(p, betul) {
+    const r = { naikLevel: false, tamat: false };
+    if (betul >= CABAR.lulus) {
+      p.win = [];
+      if (p.lv < LEVEL.length - 1) { p.lv++; p.st = 0; r.naikLevel = true; } else { p.st = 2; p.tamat = r.tamat = true; }
+      p.t = Date.now();
+    }
     return r;
   }
   // Gabung dua senarai pemain (peranti ini dan simpanan akaun): yang terbaru menang.
   function gabung(a, b) { const m = {}; for (const p of [...a, ...b]) if (p && p.id && (!m[p.id] || p.t > m[p.id].t)) m[p.id] = p; return Object.values(m); }
 
-  const api = { LEVEL, ZON, soalan, pemain, seterusnya, jawab, gabung, tepat, kunci };
+  const api = { LEVEL, ZON, soalan, pemain, seterusnya, jawab, gabung, tepat, kunci, permainan, bonus, BONUS, statusBonus, baharu, langkau, cabaran, CABAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Enjin = api;
 })(typeof self !== 'undefined' ? self : this);
