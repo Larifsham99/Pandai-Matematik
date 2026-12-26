@@ -15,17 +15,26 @@ function kira(t) {
   if (m = t.match(/RM(\d+)\. Kamu bayar RM(\d+)/)) return m[2] - m[1];
   return null;
 }
+// Boleh difahami tanpa membaca: arahan pendek, dan ada gambar atau ayat matematik.
+const MATE = /^[\d +−×÷=?]+$/;
+function tanpaBaca(q, ctx) {
+  assert(q.text.split(' ').length <= 4 || MATE.test(q.text) || /^1\/\d daripada \d+ = \?$/.test(q.text), ctx);
+  assert(q.vis || q.main === 'seret' || MATE.test(q.text), ctx);
+  if (q.opts && q.opts.some(o => /[a-z]{4}/i.test(o))) assert(q.gambar, ctx); // pilihan perkataan mesti dilukis
+}
+const penuh = q => q.baca || q.text;
 const had = { 2: 10, 3: 10, 5: 20, 8: 100, 9: 100 };
 let n = 0, disemak = 0;
+E.LEVEL.forEach(L => L.ajar.forEach(([t, v]) => assert(v && t.split(' ').length <= 14, t))); // pelajaran: sentiasa bergambar
 E.LEVEL.forEach((L, lv) => [0, 1, 2].forEach(st => {
   for (let i = 0; i < 3000; i++) {
     const q = E.soalan(lv, st), ctx = `${L.nama} ${st}: ${JSON.stringify(q)}`; n++;
     assert(!/undefined|NaN/.test(JSON.stringify(q)), ctx);
-    assert(q.why && q.hint, ctx);
+    assert(q.why && q.hint, ctx); tanpaBaca(q, ctx);
     if (q.opts) { assert(q.opts.includes(q.ans), ctx); assert.equal(new Set(q.opts).size, q.opts.length, ctx); assert(q.opts.length >= 3, ctx); assert(!q.opts.some(o => /^-/.test(o)), ctx); }
     else assert(/^\d{1,4}$/.test(q.ans), ctx);
-    if (lv === 16) assert(/^[A-Z\d].*(bakul|kongsi|beri)/.test(q.text), ctx);
-    const k = kira(q.text); if (k !== null) { disemak++; assert.equal(+q.ans, k, ctx); }
+    if (lv === 16) assert(/^[A-Z\d].*(bakul|kongsi|beri)/.test(penuh(q)), ctx);
+    const k = kira(penuh(q)); if (k !== null) { disemak++; assert.equal(+q.ans, k, ctx); }
     if (had[lv]) for (const x of q.text.match(/\d+/g).concat(q.ans)) assert(+x <= had[lv], ctx);
     if (q.vis && q.vis.k === 'duit' && q.vis.d.length > 1) assert.equal(+q.ans.replace(/\D/g, ''), q.vis.d.reduce((a, b) => a + b), ctx);
     if (q.vis && q.vis.k === 'tens') assert.equal(+q.ans, q.vis.n, ctx);
@@ -58,14 +67,14 @@ const jenis = {}, jumlah = a => a.reduce((x, y) => x + y, 0);
 const bolehBayar = (d, t) => { let s = new Set([0]); for (const x of d) s = new Set([...s, ...[...s].map(y => y + x)]); return s.has(t); };
 E.LEVEL.forEach((L, lv) => [0, 1, 2].forEach(st => {
   for (let i = 0; i < 1500; i++) {
-    const q = E.permainan(E.soalan(lv, st)), ctx = JSON.stringify(q); if (!q.main) continue;
+    const q = E.permainan(E.soalan(lv, st)), ctx = JSON.stringify(q); if (!q.main) continue; tanpaBaca(q, ctx);
     jenis[q.main] = (jenis[q.main] || 0) + 1;
     assert(!/undefined|NaN/.test(ctx) && q.why && q.hint && q.lv === lv && q.st === st, ctx);
     if (q.main === 'seret') {
       const betul = q.keping.filter(k => { const [a, o, b, , c] = q.eq.map(x => x === null ? k : x); return { '+': a + b, '−': a - b, '×': a * b, '÷': a / b }[o] === c; });
       assert.deepEqual(betul.map(String), [q.ans], ctx); assert.equal(new Set(q.keping).size, 4, ctx); assert(q.keping.every(k => k >= 0), ctx);
     } else if (q.main === 'susun') {
-      const s = q.keping.slice().sort((a, b) => /besar kepada kecil/.test(q.text) ? b - a : a - b);
+      const s = q.keping.slice().sort((a, b) => /besar kepada kecil/.test(penuh(q)) ? b - a : a - b);
       assert.equal(s.join(), q.ans, ctx); assert.notEqual(q.keping.join(), q.ans, ctx); assert.equal(new Set(s).size, s.length, ctx);
     } else {
       assert(bolehBayar(q.keping, +q.ans), ctx); assert.equal(jumlah(q.contoh), +q.ans, ctx);
@@ -77,7 +86,7 @@ assert(jenis.seret && jenis.susun && jenis.bayar);
 
 // Soalan bonus: jawapan betul, tidak menyentuh level, ketepatan atau rentetan.
 for (const k of ['duit', 'darab', 'bahagi']) for (const t of [0, 1, 2]) for (let i = 0; i < 1000; i++) {
-  const q = E.bonus(k, t), m = q.text.match(/\d+/g).map(Number), ctx = JSON.stringify(q);
+  const q = E.bonus(k, t), m = penuh(q).match(/\d+/g).map(Number), ctx = JSON.stringify(q); tanpaBaca(q, ctx);
   assert(q.why && q.hint && q.bonus === k && !/undefined|NaN/.test(ctx), ctx);
   if (k === 'duit') assert(bolehBayar(q.keping, +q.ans), ctx);
   else assert.equal(+q.ans, k === 'darab' ? m[0] * m[1] : m[0] / m[1], ctx);
