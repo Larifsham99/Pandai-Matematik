@@ -10,8 +10,14 @@ const pelayan = http.createServer((q, r) => { const f = path.join(akar, q.url ==
   const tekan = n => p.getByRole('button', { name: n, exact: true }).first().click();
   const ada = n => p.getByRole('heading', { name: n, exact: true }).waitFor({ timeout: 3000 });
   const undur = () => p.evaluate(() => history.back()), utama = () => p.locator('.scene').waitFor({ timeout: 3000 });
-  const jawab = async () => { // jawab sekali atau dua kali sehingga Seterusnya muncul
-    for (let i = 0; i < 2 && !await p.locator('#next').count(); i++) if (await p.locator('.opts').count()) await p.locator('.opts button:enabled').first().click(); else { await p.keyboard.press('1'); await p.keyboard.press('Enter'); }
+  const jawab = async () => { // jawab apa-apa sahaja sehingga Seterusnya muncul
+    for (let i = 0; i < 20 && !await p.locator('#next').count(); i++) {
+      const semak = p.locator('#ans .big:enabled');
+      if (await p.locator('.opts').count()) await p.locator('.opts button:enabled').first().click();
+      else if (await semak.count()) await semak.click();
+      else if (await p.locator('[data-rak]').count()) await p.locator('[data-rak] .keping:enabled').first().click();
+      else { await p.keyboard.press('1'); await p.keyboard.press('Enter'); }
+    }
   };
   await p.goto('about:blank'); await p.goto(`http://localhost:${pelayan.address().port}/`);
   assert.equal(await p.getByRole('button', { name: 'Kembali' }).count(), 0); // pemain pertama: tiada tempat untuk kembali
@@ -43,6 +49,11 @@ const pelayan = http.createServer((q, r) => { const f = path.join(akar, q.url ==
   await tekan('Henti'); await p.keyboard.press('Escape'); await p.waitForTimeout(100); assert.equal(await p.locator('.q .t').textContent(), soalan);
   await foto('soal'); await undur(); await tekan('Berhenti'); await utama();
   await tekan('Main'); await jawab(); await tekan('Henti'); await tekan('Berhenti'); await utama();
+
+  // Cabaran lompat level: juga ditanya sebelum henti.
+  await tekan('Ibu bapa'); await p.selectOption('#setlv', '5'); await tekan('Main');
+  await tekan('Saya dah pandai'); await jawab(); await undur(); await ada('Berhenti sekarang?'); await p.getByText('1 daripada 5 soalan').waitFor(); await tekan('Sambung main');
+  await tekan('Seterusnya'); await tekan('Henti'); await tekan('Berhenti'); await utama();
 
   // Habiskan satu pusingan; Papan skor dari keputusan, kemudian back ke Main.
   await tekan('Main');
